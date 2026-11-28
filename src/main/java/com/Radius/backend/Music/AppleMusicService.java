@@ -1,3 +1,4 @@
+
 package com.Radius.backend.Music;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
 @Service
 public class AppleMusicService {
 
@@ -18,13 +22,23 @@ public class AppleMusicService {
     private static final String CATALOG_SONG_URL_TEMPLATE =
             "https://api.music.apple.com/v1/catalog/us/songs/%s";
 
-    @Autowired
-    private MusicKitTokenService tokenService;
+    private final MusicKitTokenService tokenService;
+    private final RestTemplate restTemplate;
+    private final ObjectMapper mapper;
 
     @Autowired
-    private RestTemplate restTemplate;
+    public AppleMusicService(
+            MusicKitTokenService tokenService,
+            RestTemplate restTemplate,
+            ObjectMapper mapper
+    ) {
+        this.tokenService = tokenService;
+        this.restTemplate = restTemplate;
+        this.mapper = mapper;
+    }
 
-    public RecentTrack getMostRecentTrack(String userToken) throws Exception {
+    public RecentTrack getMostRecentTrack(String userToken)
+            throws Exception {
 
         if (userToken == null || userToken.isBlank()) {
             throw new IllegalArgumentException(
@@ -35,7 +49,7 @@ public class AppleMusicService {
         String devToken = tokenService.getDeveloperToken();
 
         HttpHeaders headers = new HttpHeaders();
-        headers.set("Authorization", "Bearer " + devToken);
+        headers.setBearerAuth(devToken);
         headers.set("Music-User-Token", userToken);
         headers.set("Accept", "application/json");
 
@@ -55,40 +69,26 @@ public class AppleMusicService {
 
             String body = response.getBody();
 
-            System.out.println(
-                    "Apple Music recent tracks response: "
-                            + body
-            );
-
             if (body == null || body.isBlank()) {
                 return null;
             }
 
-            com.fasterxml.jackson.databind.ObjectMapper mapper =
-                    new com.fasterxml.jackson.databind.ObjectMapper();
-
-            com.fasterxml.jackson.databind.JsonNode root =
-                    mapper.readTree(body);
-
-            com.fasterxml.jackson.databind.JsonNode data =
-                    root.path("data");
+            JsonNode root = mapper.readTree(body);
+            JsonNode data = root.path("data");
 
             if (!data.isArray() || data.isEmpty()) {
                 return null;
             }
 
-            com.fasterxml.jackson.databind.JsonNode track =
-                    data.get(0);
+            JsonNode track = data.get(0);
 
-            String trackId =
-                    track.path("id").asText(null);
+            String trackId = track.path("id").asText(null);
 
             if (trackId == null || trackId.isBlank()) {
                 return null;
             }
 
-            com.fasterxml.jackson.databind.JsonNode attrs =
-                    track.path("attributes");
+            JsonNode attrs = track.path("attributes");
 
             RecentTrack result = new RecentTrack();
 
@@ -111,8 +111,7 @@ public class AppleMusicService {
                         .replace("{h}", "300");
             }
 
-            com.fasterxml.jackson.databind.JsonNode previews =
-                    attrs.path("previews");
+            JsonNode previews = attrs.path("previews");
 
             if (previews.isArray() && !previews.isEmpty()) {
 
@@ -132,10 +131,6 @@ public class AppleMusicService {
         } catch (HttpStatusCodeException e) {
 
             System.err.println(
-                    "=========================================="
-            );
-
-            System.err.println(
                     "APPLE MUSIC RECENT TRACKS ERROR"
             );
 
@@ -146,10 +141,6 @@ public class AppleMusicService {
             System.err.println(
                     "RESPONSE BODY: "
                             + e.getResponseBodyAsString()
-            );
-
-            System.err.println(
-                    "=========================================="
             );
 
             throw new RuntimeException(
@@ -169,7 +160,7 @@ public class AppleMusicService {
 
         HttpHeaders headers = new HttpHeaders();
 
-        headers.set("Authorization", "Bearer " + devToken);
+        headers.setBearerAuth(devToken);
         headers.set("Accept", "application/json");
 
         String url = String.format(
@@ -193,23 +184,16 @@ public class AppleMusicService {
                 return null;
             }
 
-            com.fasterxml.jackson.databind.ObjectMapper mapper =
-                    new com.fasterxml.jackson.databind.ObjectMapper();
-
-            com.fasterxml.jackson.databind.JsonNode root =
-                    mapper.readTree(body);
-
-            com.fasterxml.jackson.databind.JsonNode data =
-                    root.path("data");
+            JsonNode root = mapper.readTree(body);
+            JsonNode data = root.path("data");
 
             if (!data.isArray() || data.isEmpty()) {
                 return null;
             }
 
-            com.fasterxml.jackson.databind.JsonNode song =
-                    data.get(0);
+            JsonNode song = data.get(0);
 
-            com.fasterxml.jackson.databind.JsonNode previews =
+            JsonNode previews =
                     song.path("attributes")
                             .path("previews");
 
@@ -243,13 +227,9 @@ public class AppleMusicService {
     public static class RecentTrack {
 
         public String trackId;
-
         public String trackName;
-
         public String artistName;
-
         public String albumArtUrl;
-
         public String previewUrl;
     }
 }

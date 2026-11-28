@@ -55,11 +55,7 @@ xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/x
 <version>9.4.1</version>
 </dependency>
 
-<!-- Added for MusicKit: JSON parsing (AppleMusicService uses JsonNode) -->
-<dependency>
-<groupId>com.fasterxml.jackson.core</groupId>
-<artifactId>jackson-databind</artifactId>
-</dependency>
+
 
 <!-- Added for MusicKit developer token signing -->
 <dependency>
