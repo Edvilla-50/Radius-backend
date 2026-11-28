@@ -53,7 +53,9 @@ public class SpotifyService {
 
         SpotifyLink link = repo.findById(userId).orElseGet(SpotifyLink::new);
         link.setUserId(userId);
-        link.setRefreshToken(tokens.get("refresh_token").asText());
+        if (tokens.hasNonNull("refresh_token")) {
+    link.setRefreshToken(tokens.get("refresh_token").asText());
+}
         repo.save(link);
 
         refreshTrack(link, tokens.get("access_token").asText());
@@ -77,7 +79,9 @@ public class SpotifyService {
 
             JsonNode tokens = postToken(form);
             if (tokens.hasNonNull("refresh_token")) {   // Spotify sometimes rotates it
-                link.setRefreshToken(tokens.get("refresh_token").asText());
+                if (tokens.hasNonNull("refresh_token")) {
+    link.setRefreshToken(tokens.get("refresh_token").asText());
+}
             }
             refreshTrack(link, tokens.get("access_token").asText());
         } catch (HttpClientErrorException e) {
